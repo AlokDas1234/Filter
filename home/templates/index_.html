@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Filter Data</title>
+     <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.1/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-select/1.13.1/css/bootstrap-select.css" />
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.1/jquery.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.1.1/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-select/1.13.1/js/bootstrap-select.min.js"></script>
+
+    <style>
+        body.night-mode {
+            background-color: black;
+            color: white;
+        }
+        .night-mode table {
+            color: white;
+        }
+        .night-mode .bootstrap-select .btn {
+            background-color: black;
+            color: white;
+        }
+        .theme-toggle-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 10px 20px;
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .pagination {
+            margin-top: 20px;
+            text-align: center;
+        }
+        .pagination a {
+            margin: 0 5px;
+            text-decoration: none;
+            color: #007BFF;
+        }
+    </style>
+</head>
+<body>
+<!--    <button class="theme-toggle-btn" id="theme-toggle">Night Mode</button>-->
+
+    <!-- Filter Form -->
+    <form method="GET" action="">
+        <label for="party_type" class="form-label">Party Type:</label>
+        <select name="party_type" id="party_type" class="selectpicker" multiple data-live-search="true" data-actions-box="true">
+
+            {% for type in party_types %}
+            <option value="{{ type }}" {% if type == request.GET.party_type %}selected{% endif %}>{{ type }}</option>
+            {% endfor %}
+        </select>
+
+        <label for="item_category">Item Category:</label>
+        <select name="item_category" id="item_category" class="selectpicker" multiple data-live-search="true" data-actions-box="true">
+            {% for category in item_categories %}
+            <option value="{{ category }}" {% if category == request.GET.item_category %}selected{% endif %}>{{ category }}</option>
+            {% endfor %}
+        </select>
+
+        <label for="item">Item:</label>
+        <select name="item" id="item" class="selectpicker" multiple data-live-search="true" data-actions-box="true">
+            {% for item in items %}
+            <option value="{{ item }}" {% if item == request.GET.item %}selected{% endif %}>{{ item }}</option>
+            {% endfor %}
+        </select>
+
+        <label for="start_bill_date">Start Bill Date:</label>
+        <input type="date" name="start_bill_date" id="start_bill_date" value="{{ request.GET.start_bill_date }}">
+
+        <label for="end_bill_date">End Bill Date:</label>
+        <input type="date" name="end_bill_date" id="end_bill_date" value="{{ request.GET.end_bill_date }}">
+        <button type="submit">Submit</button>
+    </form>
+
+     <form action="{% url 'import_and_render_page' %}" method="GET">
+            <button type="submit">
+                Load Data
+            </button>
+        </form>
+        {% if message %}
+        <p style="color: green;">{{ message }}</p>
+    {% endif %}
+    &nbsp
+   <form method="GET" action="{% url 'download_filtered_data' %}">
+        {% csrf_token %}
+
+        <!-- Hidden fields to carry over the selected filter values from the previous form -->
+        <input type="hidden" name="party_type" value="{{ request.GET.party_type }}">
+        <input type="hidden" name="item_category" value="{{ request.GET.item_category }}">
+        <input type="hidden" name="item" value="{{ request.GET.item }}">
+        <input type="hidden" name="start_bill_date" value="{{ request.GET.start_bill_date }}">
+        <input type="hidden" name="end_bill_date" value="{{ request.GET.end_bill_date }}">
+
+        <button type="submit">Download Excel</button>
+    </form>
+    <!-- Display Filtered Data -->
+    {% if page_obj %}
+&nbsp
+    <table border="1">
+        <thead>
+            <tr>
+                <th>Sl No.</th>
+                <th>Invoice No.</th>
+                <th>Bill Date</th>
+                <th>Year of Supply</th>
+                <th>Customer</th>
+                <th>Party Type</th>
+                <th>PO No.</th>
+                <th>PO Dtd</th>
+                <th>Item</th>
+                <th>Item Category</th>
+                <th>Quantity</th>
+                <th>Rate</th>
+                <th>Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in page_obj %}
+            <tr>
+                <td>{{ forloop.counter0|add:page_obj.start_index }}</td>
+                <td>{{ item.invoice_no }}</td>
+                <td>{{ item.bill_date }}</td>
+                <td>{{ item.year_of_supply }}</td>
+                <td>{{ item.customer }}</td>
+                <td>{{ item.party_type }}</td>
+                <td>{{ item.po_no }}</td>
+                <td>{{ item.po_dtd }}</td>
+                <td>{{ item.item }}</td>
+                <td>{{ item.item_category }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>{{ item.rate }}</td>
+                <td>{{ item.amount }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="13">No data available.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Pagination -->
+<!--    <div class="pagination">-->
+<!--        <span>-->
+<!--            {% if page_obj.has_previous %}-->
+<!--                <a href="?page=1">First</a>-->
+<!--                <a href="?page={{ page_obj.previous_page_number }}">Previous</a>-->
+<!--            {% endif %}-->
+<!--            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}-->
+<!--            {% if page_obj.has_next %}-->
+<!--                <a href="?page={{ page_obj.next_page_number }}">Next</a>-->
+<!--                <a href="?page={{ page_obj.paginator.num_pages }}">Last</a>-->
+<!--            {% endif %}-->
+<!--        </span>-->
+<!--    </div>-->
+
+    <div class="pagination">
+    {% if page_obj.has_previous %}
+        <a href="?{{ request.GET.urlencode }}&page=1">First</a>
+        <a href="?{{ request.GET.urlencode }}&page={{ page_obj.previous_page_number }}">Previous</a>
+    {% endif %}
+
+    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+
+    {% if page_obj.has_next %}
+        <a href="?{{ request.GET.urlencode }}&page={{ page_obj.next_page_number }}">Next</a>
+        <a href="?{{ request.GET.urlencode }}&page={{ page_obj.paginator.num_pages }}">Last</a>
+    {% endif %}
+</div>
+
+
+    {% endif %}
+
+    <script>
+        $(document).ready(function() {
+            $('.selectpicker').selectpicker();
+
+            $('#theme-toggle').click(function() {
+                $('body').toggleClass('night-mode');
+                var buttonText = $('body').hasClass('night-mode') ? 'Day Mode' : 'Night Mode';
+                $('#theme-toggle').text(buttonText);
+                $('.selectpicker').selectpicker('refresh');
+            });
+        });
+    </script>
+</body>
+</html>
